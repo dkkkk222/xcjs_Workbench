@@ -985,7 +985,7 @@ namespace Workbench.Communication
             }
         }
         #region 发送遥控遥测命令
-        public new async Task<ControlAck> SendRemoteControlAsync(byte[] payload, int timeoutMs = 50)
+        public new async Task<ControlAck> SendRemoteControlAsync(byte[] payload, int timeoutMs)
         {
             EnsureConnected();
             if (payload == null) payload = Array.Empty<byte>();
@@ -1027,6 +1027,10 @@ namespace Workbench.Communication
                 Array.Copy(withSum, 0, frame, 1, withSum.Length);
 
                 var ok = await SendAsync(frame).ConfigureAwait(false);
+                if (timeoutMs <= 0)
+                {
+                    return new ControlAck(true, 0xAAAA, Array.Empty<byte>());
+                }
                 if (!ok)
                 {
                     _waiters.TryRemove(expectedAck, out _);
@@ -1055,7 +1059,7 @@ namespace Workbench.Communication
             }
         }
 
-        public new async Task<ControlAck> SendInjectionAsync(byte[] payload, int timeoutMs = 80)
+        public new async Task<ControlAck> SendInjectionAsync(byte[] payload, int timeoutMs)
         {
             EnsureConnected();
             if (payload == null) payload = Array.Empty<byte>();
@@ -1122,7 +1126,10 @@ namespace Workbench.Communication
                     var ok = await SendAsync(buf).ConfigureAwait(false);
                     if (!ok) { _waiters.TryRemove(expectedAck, out _); throw new IOException("CAN 发送失败(末帧)"); }
                 }
-
+                if (timeoutMs <= 0)
+                {
+                    return new ControlAck(true, 0xAAAA, Array.Empty<byte>());
+                }
                 using var cts = new CancellationTokenSource(timeoutMs);
                 using (cts.Token.Register(() => tcs.TrySetCanceled()))
                 {
